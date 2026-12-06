@@ -18,16 +18,18 @@ class Queued_service_call: # or use something that extends TypedDict?
     payload: dict[str, Any]
     timestamp: datetime
     obj_hash : int
+    request_id: int
 
-    def __init__(self, req_type: str, device: str, payload: dict[str, Any], timestamp: datetime ) -> None:
+    def __init__(self, req_type: str, device: str, payload: dict[str, Any], request_id: int, timestamp: datetime ) -> None:
         self.req_type = req_type
         self.device = device
         self.payload = payload
         self.timestamp = timestamp
+        self.request_id = request_id
 
         # hash of this new call, without considering timestamp so that if same packet is recieved multiple times, it will have the same hash.
         self.obj_hash = hash(json.dumps((self.req_type, self.device, self.payload), sort_keys=True))
-        _LOGGER.debug(f"Request obj hash is: {self.obj_hash}")
+        _LOGGER.debug(f"New request created with hash: {self.obj_hash}")
 
     def __repr__(self):
         return f"QREQ: {self.req_type} from {self.device} : {self.timestamp} : {json.dumps(self.payload, indent=2)}"
@@ -99,17 +101,17 @@ class Field_sensor:
         #_LOGGER.debug(f"created local sensor {self.name} = {self.state} based on config template with attributes:{str(self.attributes)}")
         return
 
-    def update_loc_state(self, new_state, time_of_rx : datetime):
+    def update_loc_state(self, new_state, time_of_rx : datetime) -> bool:
 
         self.last_measurement_recieved_tm = time_of_rx
         self.measurement_goes_stale_tm = self.last_measurement_recieved_tm + timedelta(seconds=self.report_timout_after_sec)
 
         if self.state == new_state:
-            pass
+            return False
         else:
             self.state = new_state
             self.ha_state_up_to_date = False
-        #self.ha_state_up_to_date = False # Note: think about this, this will create additional work, but the state change will be recoreded in HA? or at least it is up to HA to show this change?
+        return True
 
     def clear_if_stale(self, current_time: datetime) -> bool:
 
