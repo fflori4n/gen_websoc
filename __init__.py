@@ -8,6 +8,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.service import SupportsResponse
 
 from .lib import internal_var
 from .lib.config import CONFIG_SCHEMA
@@ -39,7 +40,7 @@ async def async_setup(ha_instance: HomeAssistant, ha_config: ConfigType) -> bool
 
     for device in internal_var.field_dev_list:
         if device.platform == "websoc":
-            ha_instance.services.async_register(DOMAIN,f"{device.name}.{ServiceType.SET_VALUE.value}",service_call_enqueue_and_respond)
+            ha_instance.services.async_register(DOMAIN,f"{device.name}.{ServiceType.SET_VALUE.value}",service_call_enqueue_and_respond, supports_response=SupportsResponse.OPTIONAL)
             ha_instance.services.async_register(DOMAIN,f"{device.name}.{ServiceType.SET_TIMESTAMPED_VALUE.value}",service_call_enqueue_and_respond)
         else:
             _LOGGER.error("config: device platform %s is not recognized, %s disabled.",device.platform,device.name)
